@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RideSwift – Cab Booking & Driver Allocation</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --black:   #080a0d;
+    --dark:    #0f1117;
+    --card:    #13161e;
+    --border:  rgba(255,255,255,0.07);
+    --accent:  #f5c842;
+    --orange:  #ff6b35;
+    --green:   #2dcd7a;
+    --blue:    #3b9eff;
+    --text:    #edeae2;
+    --muted:   #6b7180;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  /* ===================== FOUNDER BAR ===================== */
+  .founder-bar {
+    position: relative;
+    z-index: 300;
+    background: linear-gradient(90deg, #0a0c10 0%, #13161e 40%, #1a1400 70%, #0a0c10 100%);
+    border-bottom: 1px solid rgba(245,200,66,0.2);
+    padding: 0.7rem 5%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    overflow: hidden;
+  }
+  .founder-bar::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(245,200,66,0.04) 50%, transparent 100%);
+    animation: shimmer 3s infinite;
+  }
+  @keyframes shimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .founder-left {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-size: 0.72rem; color: var(--muted); letter-spacing: 1.5px;
+    text-transform: uppercase; font-weight: 600;
+  }
+  .founder-left::before { content:''; width:20px; height:1px; background:var(--muted); }
+  .founder-left::after  { content:''; width:20px; height:1px; background:var(--muted); }
+
+  .founder-name-wrap {
+    display: flex; align-items: center; gap: 0.9rem;
+    position: relative; z-index: 1;
+  }
+  .founder-crown { font-size: 1.1rem; animation: float 2.5s ease-in-out infinite; }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+  }
+  .founder-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #f5c842, #ffdd80, #f5a500, #f5c842);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: goldMove 3s linear infinite;
+  }
+  @keyframes goldMove {
+    0%   { background-position: 0% center; }
+    100% { background-position: 200% center; }
+  }
+  .founder-tag {
+    background: rgba(245,200,66,0.12);
+    border: 1px solid rgba(245,200,66,0.3);
+    color: var(--accent);
+    padding: 0.2rem 0.75rem;
+    border-radius: 50px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .founder-divider {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(245,200,66,0.35);
+  }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ===================== NAV ===================== */
+  nav {
+    position: fixed; top:40px; left:0; right:0; z-index:200;
+    display: flex; align-items:center; justify-content:space-between;
+    padding: 1.1rem 5%;
+    background: rgba(8,10,13,0.88);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family:'Syne',sans-serif; font-size:1.55rem; font-weight:800; letter-spacing:-0.5px;
+  }
+  .logo span { color:var(--accent); }
+
+  .nav-links { display:flex; gap:2.2rem; list-style:none; }
+  .nav-links a { color:var(--muted); text-decoration:none; font-size:0.88rem; font-weight:500; transition:color .2s; }
+  .nav-links a:hover { color:var(--text); }
+
+  .nav-btns { display:flex; gap:.8rem; align-items:center; }
+  .btn-outline {
+    border:1px solid var(--border); color:var(--text); padding:.5rem 1.2rem;
+    border-radius:50px; font-size:.85rem; font-weight:600; cursor:pointer;
+    background:transparent; transition:border-color .2s;
+  }
+  .btn-outline:hover { border-color:rgba(255,255,255,.3); }
+  .btn-yellow {
+    background:var(--accent); color:#000; padding:.55rem 1.4rem;
+    border-radius:50px; font-size:.85rem; font-weight:700; cursor:pointer;
+    border:none; transition:transform .2s, box-shadow .2s;
+  }
+  .btn-yellow:hover { transform:scale(1.05); box-shadow:0 0 22px rgba(245,200,66,.35); }
+
+  /* ===================== FOUNDER PROFILE ===================== */
+  .founder-section {
+    padding: 2rem 5% 0;
+    background: var(--black);
+  }
+
+  .founder-profile-card {
+    position: relative;
+    background: linear-gradient(135deg, #0f1117 0%, #13161e 50%, #0f1117 100%);
+    border: 1px solid rgba(245,200,66,0.2);
+    border-radius: 28px;
+    padding: 2.5rem 3rem;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(245,200,66,0.06), 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .fp-glow {
+    position: absolute;
+    top: -80px; left: -80px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(245,200,66,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .founder-profile-card::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; right: -80px;
+    width: 250px; height: 250px;
+    background: radial-gradient(circle, rgba(255,107,53,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .fp-top {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .fp-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .fp-avatar {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f5c842, #ff6b35, #f5a500);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #000;
+    position: relative;
+    z-index: 1;
+  }
+
+  .fp-avatar-ring {
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: linear-gradient(135deg, #f5c842, #ff6b35) border-box;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    animation: rotatering 4s linear infinite;
+  }
+  @keyframes rotatering {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  .fp-online-dot {
+    position: absolute;
+    bottom: 4px; right: 4px;
+    width: 16px; height: 16px;
+    background: var(--green);
+    border-radius: 50%;
+    border: 2px solid var(--card);
+    z-index: 2;
+    animation: blink 1.6s infinite;
+  }
+
+  .fp-badges {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+  }
+
+  .fp-badge {
+    padding: 0.4rem 1rem;
+    border-radius: 50px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .fp-b1 { background: rgba(245,200,66,0.12); border: 1px solid rgba(245,200,66,0.3); color: var(--accent); }
+  .fp-b2 { background: rgba(59,158,255,0.12); border: 1px solid rgba(59,158,255,0.3); color: var(--blue); }
+  .fp-b3 { background: rgba(45,205,122,0.12); border: 1px solid rgba(45,205,122,0.3); color: var(--green); }
+
+  .fp-body { position: relative; z-index: 1; }
+
+  .fp-name-block { margin-bottom: 1.2rem; }
+
+  .fp-name {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    background: linear-gradient(90deg, #f5c842, #ffdd80, #f5a500, #f5c842);
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: goldMove 4s linear infinite;
+    margin-bottom: 0.5rem;
+  }
+
+  .fp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .fp-title { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+  .fp-sep   { color: var(--muted); }
+  .fp-company { font-size: 0.88rem; color: var(--accent); font-weight: 600; }
+
+  .fp-tags {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.4rem;
+  }
+
+  .fp-tag {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .fp-tag:hover { border-color: rgba(245,200,66,0.3); color: var(--text); }
+
+  .fp-bio {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.8;
+    max-width: 820px;
+    margin-bottom: 2rem;
+    border-left: 3px solid rgba(245,200,66,0.3);
+    padding-left: 1rem;
+  }
+
+  .fp-stats {
+    display: flex;
+    gap: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .fp-stat {}
+  .fp-sv {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .fp-sl {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  /* ===================== HERO ===================== */
+  .hero {
+    min-height:100vh;
+    display:grid; grid-template-columns:1fr 1fr;
+    align-items:center;
+    padding: 9rem 5% 4rem;
+    gap: 3rem;
+    position:relative; overflow:hidden;
+  }
+  .hero::before {
+    content:''; position:absolute; top:-20%; right:-5%;
+    width:55vw; height:55vw;
+    background:radial-gradient(circle, rgba(245,200,66,.07) 0%, transparent 65%);
+    pointer-events:none;
+  }
+  .hero::after {
+    content:''; position:absolute; bottom:-10%; left:-5%;
+    width:35vw; height:35vw;
+    background:radial-gradient(circle, rgba(255,107,53,.05) 0%, transparent 70%);
+    pointer-events:none;
+  }
+
+  .badge {
+    display:inline-flex; align-items:center; gap:.45rem;
+    background:rgba(245,200,66,.1); border:1px solid rgba(245,200,66,.3);
+    color:var(--accent); padding:.35rem 1rem; border-radius:50px;
+    font-size:.75rem; font-weight:700; letter-spacing:.5px;
+    margin-bottom:1.4rem;
+  }
+  .badge-dot { width:7px; height:7px; border-radius:50%; background:var(--accent); animation:blink 1.6s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .hero h1 {
+    font-family:'Syne',sans-serif;
+    font-size: clamp(2.8rem, 5vw, 5.2rem);
+    font-weight:800; line-height:1.04; letter-spacing:-2.5px;
+    margin-bottom:1.4rem;
+  }
+  .hero h1 em { font-style:normal; color:var(--accent); }
+
+  .hero p { color:var(--muted); font-size:1rem; max-width:450px; margin-bottom:2.4rem; line-height:1.75; }
+
+  .hero-ctas { display:flex; gap:1rem; flex-wrap:wrap; }
+  .cta-primary {
+    background:var(--accent); color:#000; padding:.9rem 2rem;
+    border-radius:50px; font-weight:700; font-size:.95rem;
+    cursor:pointer; border:none; display:inline-flex; align-items:center; gap:.5rem;
+    transition:transform .2s, box-shadow .2s;
+  }
+  .cta-primary:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(245,200,66,.3); }
+  .cta-ghost {
+    background:transparent; color:var(--text); padding:.9rem 2rem;
+    border-radius:50px; font-weight:600; font-size:.95rem;
+    cursor:pointer; border:1px solid var(--border);
+    display:inline-flex; align-items:center; gap:.5rem;
+    transition:background .2s, border-color .2s;
+  }
+  .cta-ghost:hover { background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.25); }
+
+  .hero-stats {
+    display:flex; gap:2.5rem;
+    margin-top:3rem; padding-top:2rem;
+    border-top:1px solid var(--border);
+  }
+  .stat .num { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; color:var(--accent); }
+  .stat .lbl { font-size:.78rem; color:var(--muted); margin-top:.15rem; }
+
+  /* ---- booking card ---- */
+  .booking-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:24px; padding:2rem;
+    box-shadow:0 40px 80px rgba(0,0,0,.6);
+    animation: floatUp .8s ease both;
+  }
+  @keyframes floatUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.6rem; }
+  .card-title { font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem; }
+  .live-badge {
+    display:flex; align-items:center; gap:.4rem;
+    background:rgba(45,205,122,.1); border:1px solid rgba(45,205,122,.25);
+    color:var(--green); padding:.25rem .75rem; border-radius:50px; font-size:.7rem; font-weight:700;
+  }
+  .pulse { width:6px; height:6px; border-radius:50%; background:var(--green); animation:blink 1.4s infinite; }
+
+  .input-wrap { margin-bottom:.9rem; }
+  .input-wrap label { display:block; font-size:.72rem; color:var(--muted); font-weight:600; letter-spacing:.6px; text-transform:uppercase; margin-bottom:.4rem; }
+  .input-box {
+    display:flex; align-items:center; gap:.75rem;
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+    border-radius:12px; padding:.72rem 1rem; transition:border-color .2s;
+  }
+  .input-box:focus-within { border-color:rgba(245,200,66,.5); }
+  .input-box span { font-size:1.1rem; }
+  .input-box input {
+    background:none; border:none; outline:none;
+    color:var(--text); font-family:'DM Sans',sans-serif; font-size:.9rem; flex:1;
+  }
+  .input-box input::placeholder { color:var(--muted); }
+
+  .divider-line {
+    width:2px; height:22px;
+    background:linear-gradient(to bottom,rgba(245,200,66,.4),rgba(255,107,53,.3));
+    margin:0 0 .9rem 1.5rem; border-radius:2px;
+  }
+
+  .cab-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem; margin:1.1rem 0; }
+  .cab-opt {
+    background:rgba(255,255,255,.03); border:1px solid var(--border);
+    border-radius:12px; padding:.85rem .6rem; text-align:center;
+    cursor:pointer; transition:all .2s;
+  }
+  .cab-opt:hover, .cab-opt.active {
+    border-color:var(--accent); background:rgba(245,200,66,.07);
+  }
+  .cab-opt .ico { font-size:1.5rem; margin-bottom:.3rem; }
+  .cab-opt .cname { font-size:.74rem; font-weight:600; }
+  .cab-opt .cprice { font-size:.68rem; color:var(--accent); margin-top:.1rem; }
+
+  .book-btn {
+    width:100%; background:var(--accent); color:#000;
+    border:none; padding:1rem; border-radius:12px;
+    font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700;
+    cursor:pointer; margin-top:.6rem; transition:transform .2s, box-shadow .2s;
+  }
+  .book-btn:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(245,200,66,.28); }
+
+  /* ===================== HOW IT WORKS ===================== */
+  .how {
+    padding:6rem 5%;
+    background:var(--dark);
+  }
+  .section-label { font-size:.72rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:1rem; }
+  .section-h { font-family:'Syne',sans-serif; font-size:clamp(1.8rem,3vw,2.8rem); font-weight:800; letter-spacing:-1px; line-height:1.1; margin-bottom:.8rem; }
+  .section-sub { color:var(--muted); font-size:.95rem; max-width:480px; line-height:1.7; }
+
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:1.4rem; margin-top:3rem; }
+  .step {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:20px; padding:1.8rem 1.4rem;
+    transition:transform .3s, border-color .3s;
+  }
+  .step:hover { transform:translateY(-5px); border-color:rgba(245,200,66,.35); }
+  .step-no { font-family:'Syne',sans-serif; font-size:3rem; font-weight:800; color:rgba(245,200,66,.1); line-height:1; margin-bottom:.8rem; }
+  .step-icon-wrap {
+    width:46px; height:46px; border-radius:13px;
+    background:rgba(245,200,66,.1); display:flex; align-items:center; justify-content:center;
+    font-size:1.3rem; margin-bottom:1rem;
+  }
+  .step h4 { font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700; margin-bottom:.45rem; }
+  .step p { font-size:.82rem; color:var(--muted); line-height:1.65; }
+
+  /* ===================== DRIVERS ===================== */
+  .drivers { padding:6rem 5%; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:4rem; align-items:start; margin-top:3rem; }
+
+  .driver-list { display:flex; flex-direction:column; gap:1rem; }
+  .driver {
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:1.1rem 1.4rem; display:flex; align-items:center; gap:1rem;
+    cursor:pointer; transition:border-color .2s, transform .2s;
+  }
+  .driver:hover { border-color:rgba(245,200,66,.3); transform:translateX(4px); }
+  .driver.assigned { border-color:var(--green); background:rgba(45,205,122,.04); }
+
+  .avatar {
+    width:44px; height:44px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:.85rem; color:#000; flex-shrink:0;
+  }
+  .av1 { background:linear-gradient(135deg,#f5c842,#ff6b35); }
+  .av2 { background:linear-gradient(135deg,#3b9eff,#2dcd7a); }
+  .av3 { background:linear-gradient(135deg,#ff6b35,#f5c842); }
+  .av4 { background:linear-gradient(135deg,#2dcd7a,#3b9eff); }
+
+  .dinfo { flex:1; }
+  .dname { font-weight:600; font-size:.92rem; }
+  .dmeta { font-size:.75rem; color:var(--muted); margin-top:.15rem; }
+
+  .status {
+    padding:.25rem .75rem; border-radius:50px;
+    font-size:.68rem; font-weight:700; letter-spacing:.3px; white-space:nowrap;
+  }
+  .s-avail { background:rgba(45,205,122,.15); color:var(--green); }
+  .s-busy  { background:rgba(255,107,53,.15);  color:var(--orange); }
+  .s-going { background:rgba(59,158,255,.15);  color:var(--blue); }
+
+  .drating { color:var(--accent); font-size:.8rem; font-weight:600; margin-left:.5rem; }
+
+  /* allocation panel */
+  .alloc-panel {
+    background:var(--card); border:1px solid var(--border); border-radius:24px;
+    padding:1.8rem; position:sticky; top:90px;
+  }
+  .alloc-title { font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:1.5rem; }
+  .map-area {
+    width:100%; height:180px; background:#0c101a;
+    border-radius:14px; border:1px solid var(--border);
+    overflow:hidden; position:relative; margin-bottom:1.5rem;
+  }
+  /* fake animated map */
+  .map-area canvas { position:absolute; inset:0; }
+
+  .alloc-stat { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; margin-bottom:1.5rem; }
+  .astat {
+    background:rgba(255,255,255,.03); border-radius:12px;
+    padding:1rem; border:1px solid var(--border);
+  }
+  .astat .av { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; color:var(--accent); }
+  .astat .al { font-size:.72rem; color:var(--muted); margin-top:.15rem; }
+
+  .assign-btn {
+    width:100%; background:var(--green); color:#000;
+    border:none; padding:.9rem; border-radius:12px;
+    font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700;
+    cursor:pointer; transition:transform .2s, box-shadow .2s;
+  }
+  .assign-btn:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(45,205,122,.25); }
+
+  /* ===================== FEATURES ===================== */
+  .features { padding:6rem 5%; background:var(--dark); }
+  .feat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:3rem; }
+  .feat {
+    background:var(--card); border:1px solid var(--border); border-radius:20px; padding:2rem 1.6rem;
+    transition:transform .3s, border-color .3s;
+  }
+  .feat:hover { transform:translateY(-4px); border-color:rgba(245,200,66,.3); }
+  .feat-icon {
+    width:52px; height:52px; border-radius:15px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem; margin-bottom:1.3rem;
+  }
+  .fi-yellow { background:rgba(245,200,66,.12); }
+  .fi-green  { background:rgba(45,205,122,.12); }
+  .fi-blue   { background:rgba(59,158,255,.12); }
+  .fi-orange { background:rgba(255,107,53,.12); }
+  .fi-pink   { background:rgba(255,107,200,.12); }
+  .fi-teal   { background:rgba(45,205,200,.12); }
+
+  .feat h4 { font-family:'Syne',sans-serif; font-size:.98rem; font-weight:700; margin-bottom:.5rem; }
+  .feat p { font-size:.82rem; color:var(--muted); line-height:1.65; }
+
+  /* ===================== TESTIMONIALS ===================== */
+  .reviews { padding:6rem 5%; }
+  .review-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:3rem; }
+  .review {
+    background:var(--card); border:1px solid var(--border); border-radius:20px;
+    padding:1.8rem 1.6rem; transition:transform .3s;
+  }
+  .review:hover { transform:translateY(-4px); }
+  .stars { color:var(--accent); font-size:.9rem; margin-bottom:.8rem; }
+  .review blockquote { font-size:.88rem; color:var(--muted); line-height:1.7; margin-bottom:1.2rem; }
+  .reviewer { display:flex; align-items:center; gap:.8rem; }
+  .rev-av {
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.75rem; font-weight:800; color:#000;
+  }
+  .rev-name { font-size:.85rem; font-weight:600; }
+  .rev-loc { font-size:.73rem; color:var(--muted); }
+
+  /* ===================== PRICING ===================== */
+  .pricing { padding:6rem 5%; background:var(--dark); }
+  .plan-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:3rem; }
+  .plan {
+    background:var(--card); border:1px solid var(--border); border-radius:24px; padding:2.2rem 2rem;
+    transition:transform .3s;
+  }
+  .plan:hover { transform:translateY(-4px); }
+  .plan.featured { border-color:var(--accent); position:relative; }
+  .pop-tag {
+    position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+    background:var(--accent); color:#000; padding:.3rem 1.2rem;
+    border-radius:50px; font-size:.72rem; font-weight:800; letter-spacing:.5px;
+    white-space:nowrap;
+  }
+  .plan-name { font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700; color:var(--muted); margin-bottom:.5rem; letter-spacing:.5px; text-transform:uppercase; }
+  .plan-price { font-family:'Syne',sans-serif; font-size:3rem; font-weight:800; letter-spacing:-2px; }
+  .plan-price sup { font-size:1.2rem; vertical-align:top; margin-top:.8rem; display:inline-block; }
+  .plan-price span { font-size:1rem; font-weight:400; color:var(--muted); }
+  .plan-desc { color:var(--muted); font-size:.83rem; margin:.6rem 0 1.6rem; line-height:1.6; }
+  .plan-feats { list-style:none; display:flex; flex-direction:column; gap:.7rem; margin-bottom:2rem; }
+  .plan-feats li { font-size:.85rem; display:flex; align-items:center; gap:.6rem; }
+  .plan-feats li::before { content:'✓'; color:var(--green); font-weight:700; }
+  .plan-btn {
+    width:100%; padding:.9rem; border-radius:12px;
+    font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700;
+    cursor:pointer; transition:transform .2s;
+  }
+  .plan-btn:hover { transform:translateY(-2px); }
+  .plan-btn.primary { background:var(--accent); color:#000; border:none; }
+  .plan-btn.outline { background:transparent; color:var(--text); border:1px solid var(--border); }
+
+  /* ===================== FOOTER ===================== */
+  footer {
+    padding:4rem 5% 2.5rem;
+    border-top:1px solid var(--border);
+  }
+  .footer-top { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:3rem; margin-bottom:3rem; }
+  .footer-brand .logo { font-size:1.3rem; margin-bottom:.8rem; display:block; }
+  .footer-brand p { font-size:.83rem; color:var(--muted); line-height:1.7; max-width:260px; }
+  .socials { display:flex; gap:.8rem; margin-top:1.2rem; }
+  .social-btn {
+    width:36px; height:36px; background:var(--card); border:1px solid var(--border);
+    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:.9rem; cursor:pointer; transition:border-color .2s;
+  }
+  .social-btn:hover { border-color:rgba(255,255,255,.3); }
+
+  .footer-col h5 { font-family:'Syne',sans-serif; font-size:.85rem; font-weight:700; margin-bottom:1.2rem; color:var(--text); }
+  .footer-col ul { list-style:none; display:flex; flex-direction:column; gap:.6rem; }
+  .footer-col ul a { color:var(--muted); text-decoration:none; font-size:.83rem; transition:color .2s; }
+  .footer-col ul a:hover { color:var(--text); }
+
+  .footer-bottom {
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top:2rem; border-top:1px solid var(--border);
+    font-size:.78rem; color:var(--muted);
+  }
+
+  /* ===================== MODAL ===================== */
+  .overlay {
+    position:fixed; inset:0; z-index:300;
+    background:rgba(0,0,0,.75); backdrop-filter:blur(6px);
+    display:none; align-items:center; justify-content:center;
+  }
+  .overlay.open { display:flex; }
+  .modal {
+    background:var(--card); border:1px solid var(--border); border-radius:24px;
+    padding:2.5rem; width:min(520px,90vw); position:relative;
+    animation:floatUp .35s ease;
+  }
+  .modal-close {
+    position:absolute; top:1.2rem; right:1.2rem;
+    background:rgba(255,255,255,.07); border:none; color:var(--text);
+    width:34px; height:34px; border-radius:50%; font-size:1rem; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; transition:background .2s;
+  }
+  .modal-close:hover { background:rgba(255,255,255,.14); }
+  .modal-title { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; margin-bottom:.5rem; }
+  .modal-sub { color:var(--muted); font-size:.88rem; margin-bottom:1.8rem; }
+  .modal-info { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+  .info-chip {
+    background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:12px;
+    padding:1rem; text-align:center;
+  }
+  .info-chip .iv { font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:800; color:var(--accent); }
+  .info-chip .il { font-size:.72rem; color:var(--muted); margin-top:.2rem; }
+  .track-btn {
+    width:100%; background:var(--accent); color:#000;
+    border:none; padding:1rem; border-radius:12px;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:.95rem;
+    cursor:pointer; transition:transform .2s;
+  }
+  .track-btn:hover { transform:translateY(-2px); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--dark); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* responsive */
+  @media(max-width:960px){
+    .hero { grid-template-columns:1fr; padding-top:6rem; }
+    .booking-card { display:none; }
+    .steps, .feat-grid, .review-grid, .plan-grid { grid-template-columns:1fr 1fr; }
+    .two-col { grid-template-columns:1fr; }
+    .footer-top { grid-template-columns:1fr 1fr; }
+  }
+  @media(max-width:600px){
+    nav { padding:1rem 4%; }
+    .nav-links { display:none; }
+    section, .how, .drivers, .features, .reviews, .pricing, footer { padding:4rem 4%; }
+    .steps, .feat-grid, .review-grid, .plan-grid { grid-template-columns:1fr; }
+    .hero { padding:5rem 4% 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== FOUNDER BAR ===== -->
+<div class="founder-bar">
+  <div class="founder-left">Founded by</div>
+  <div class="founder-name-wrap">
+    <span class="founder-crown">👑</span>
+    <span class="founder-name">Murad Zafar</span>
+    <span class="founder-tag">Founder &amp; CEO</span>
+  </div>
+  <div class="founder-divider"></div>
+  <div class="founder-left">RideSwift Technologies</div>
+</div>
+
+<!-- ===== NAV ===== -->
+<nav>
+  <div class="logo">Ride<span>Swift</span></div>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#drivers">Drivers</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+  </ul>
+  <div class="nav-btns">
+    <button class="btn-outline" onclick="openModal()">Track Ride</button>
+    <button class="btn-yellow">Book Now</button>
+  </div>
+</nav>
+
+<!-- ===== FOUNDER PROFILE ===== -->
+<section class="founder-section">
+  <div class="founder-profile-card">
+    <div class="fp-glow"></div>
+    <div class="fp-top">
+      <div class="fp-avatar-wrap">
+        <div class="fp-avatar">MZ</div>
+        <div class="fp-avatar-ring"></div>
+        <div class="fp-online-dot"></div>
+      </div>
+      <div class="fp-badges">
+        <span class="fp-badge fp-b1">👑 Founder</span>
+        <span class="fp-badge fp-b2">⚡ CEO</span>
+        <span class="fp-badge fp-b3">🎓 B.Tech CSE</span>
+      </div>
+    </div>
+    <div class="fp-body">
+      <div class="fp-name-block">
+        <h2 class="fp-name">Murad Zafar</h2>
+        <div class="fp-title-row">
+          <span class="fp-title">Founder &amp; Chief Executive Officer</span>
+          <span class="fp-sep">·</span>
+          <span class="fp-company">RideSwift Technologies</span>
+        </div>
+      </div>
+      <div class="fp-tags">
+        <div class="fp-tag"><span>🎓</span> B.Tech — Computer Science &amp; Engineering</div>
+        <div class="fp-tag"><span>💡</span> Full-Stack Developer &amp; Tech Entrepreneur</div>
+        <div class="fp-tag"><span>🚀</span> Visionary in Smart Mobility &amp; AI Systems</div>
+        <div class="fp-tag"><span>📍</span> India</div>
+      </div>
+      <p class="fp-bio">
+        Murad Zafar is a passionate Computer Science engineer and the driving force behind RideSwift. 
+        With a strong foundation in software engineering and a vision for smarter urban mobility, 
+        he built RideSwift from the ground up — combining AI-powered driver allocation, 
+        real-time GPS systems, and seamless user experience to redefine how India travels. 
+        His mission: make every ride safe, fast, and affordable for everyone.
+      </p>
+      <div class="fp-stats">
+        <div class="fp-stat"><div class="fp-sv">5+</div><div class="fp-sl">Years in Tech</div></div>
+        <div class="fp-stat"><div class="fp-sv">50K+</div><div class="fp-sl">Lives Impacted</div></div>
+        <div class="fp-stat"><div class="fp-sv">1200+</div><div class="fp-sl">Drivers Onboarded</div></div>
+        <div class="fp-stat"><div class="fp-sv">50+</div><div class="fp-sl">Cities Covered</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="badge"><div class="badge-dot"></div> NOW LIVE IN YOUR CITY</div>
+    <h1>Your Ride,<br><em>Your Rules.</em><br>Anytime.</h1>
+    <p>Book a cab in under 60 seconds. Our smart driver allocation engine matches you with the nearest, highest-rated driver automatically.</p>
+    <div class="hero-ctas">
+      <button class="cta-primary" onclick="openModal()">🚖 Book a Ride</button>
+      <button class="cta-ghost">▶ Watch Demo</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="num">50K+</div><div class="lbl">Happy Riders</div></div>
+      <div class="stat"><div class="num">1,200+</div><div class="lbl">Active Drivers</div></div>
+      <div class="stat"><div class="num">4.9★</div><div class="lbl">Avg. Rating</div></div>
+    </div>
+  </div>
+
+  <!-- BOOKING CARD -->
+  <div class="booking-card">
+    <div class="card-header">
+      <div class="card-title">📍 Book Your Ride</div>
+      <div class="live-badge"><div class="pulse"></div>Live Tracking</div>
+    </div>
+
+    <div class="input-wrap">
+      <label>Pickup Location</label>
+      <div class="input-box">
+        <span>🟢</span>
+        <input type="text" placeholder="Enter pickup point..." value="Connaught Place, Delhi"/>
+      </div>
+    </div>
+    <div class="divider-line"></div>
+    <div class="input-wrap">
+      <label>Drop Location</label>
+      <div class="input-box">
+        <span>🔴</span>
+        <input type="text" placeholder="Where to?" value="Indira Gandhi Airport"/>
+      </div>
+    </div>
+
+    <div class="input-wrap" style="margin-top:.5rem">
+      <label>Select Cab Type</label>
+      <div class="cab-grid">
+        <div class="cab-opt active" onclick="selectCab(this)">
+          <div class="ico">🚗</div>
+          <div class="cname">Mini</div>
+          <div class="cprice">₹8/km</div>
+        </div>
+        <div class="cab-opt" onclick="selectCab(this)">
+          <div class="ico">🚙</div>
+          <div class="cname">Sedan</div>
+          <div class="cprice">₹12/km</div>
+        </div>
+        <div class="cab-opt" onclick="selectCab(this)">
+          <div class="ico">🚐</div>
+          <div class="cname">SUV</div>
+          <div class="cprice">₹18/km</div>
+        </div>
+        <div class="cab-opt" onclick="selectCab(this)">
+          <div class="ico">⚡</div>
+          <div class="cname">Electric</div>
+          <div class="cprice">₹10/km</div>
+        </div>
+        <div class="cab-opt" onclick="selectCab(this)">
+          <div class="ico">💼</div>
+          <div class="cname">Premium</div>
+          <div class="cprice">₹22/km</div>
+        </div>
+        <div class="cab-opt" onclick="selectCab(this)">
+          <div class="ico">♿</div>
+          <div class="cname">Assist</div>
+          <div class="cprice">₹10/km</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="book-btn" onclick="openModal()">🚀 Find Driver Now</button>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="how" id="how">
+  <div class="section-label">— Process</div>
+  <div class="section-h">How RideSwift Works</div>
+  <p class="section-sub">From booking to destination — four simple steps that make every journey smooth.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-no">01</div>
+      <div class="step-icon-wrap">📍</div>
+      <h4>Enter Your Location</h4>
+      <p>Type your pickup and drop-off address. Our smart autocomplete makes it fast and accurate.</p>
+    </div>
+    <div class="step">
+      <div class="step-no">02</div>
+      <div class="step-icon-wrap">🤖</div>
+      <h4>AI Driver Matching</h4>
+      <p>Our allocation engine scans nearby drivers by distance, rating, and availability in milliseconds.</p>
+    </div>
+    <div class="step">
+      <div class="step-no">03</div>
+      <div class="step-icon-wrap">🗺️</div>
+      <h4>Live GPS Tracking</h4>
+      <p>Track your driver in real-time on the map. Get ETA updates and share your ride with family.</p>
+    </div>
+    <div class="step">
+      <div class="step-no">04</div>
+      <div class="step-icon-wrap">⭐</div>
+      <h4>Arrive & Rate</h4>
+      <p>Reach your destination safely. Pay via UPI, card or cash, and leave a rating for the driver.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DRIVER ALLOCATION ===== -->
+<section class="drivers" id="drivers">
+  <div class="section-label">— Driver Network</div>
+  <div class="section-h">Smart Driver Allocation</div>
+  <p class="section-sub">Our system automatically assigns the best available driver based on proximity, rating, and vehicle type.</p>
+
+  <div class="two-col">
+    <div class="driver-list">
+      <div class="driver assigned">
+        <div class="avatar av1">RK</div>
+        <div class="dinfo">
+          <div class="dname">Rajesh Kumar <span class="drating">★ 4.9</span></div>
+          <div class="dmeta">Honda City · DL 4C AB 1234 · 0.8 km away</div>
+        </div>
+        <div class="status s-going">On Trip</div>
+      </div>
+      <div class="driver">
+        <div class="avatar av2">AS</div>
+        <div class="dinfo">
+          <div class="dname">Amit Singh <span class="drating">★ 4.8</span></div>
+          <div class="dmeta">Swift Dzire · DL 7Y CD 5678 · 1.2 km away</div>
+        </div>
+        <div class="status s-avail">Available</div>
+      </div>
+      <div class="driver">
+        <div class="avatar av3">PM</div>
+        <div class="dinfo">
+          <div class="dname">Pradeep Mehta <span class="drating">★ 4.7</span></div>
+          <div class="dmeta">Ertiga · HR 26 EF 9012 · 2.1 km away</div>
+        </div>
+        <div class="status s-avail">Available</div>
+      </div>
+      <div class="driver">
+        <div class="avatar av4">SK</div>
+        <div class="dinfo">
+          <div class="dname">Suresh Kaur <span class="drating">★ 4.6</span></div>
+          <div class="dmeta">Innova · UP 32 GH 3456 · 3.4 km away</div>
+        </div>
+        <div class="status s-busy">On Break</div>
+      </div>
+      <div class="driver">
+        <div class="avatar av1">VP</div>
+        <div class="dinfo">
+          <div class="dname">Vikas Patel <span class="drating">★ 4.9</span></div>
+          <div class="dmeta">Tata Nexon EV · DL 9A IJ 7890 · 1.5 km away</div>
+        </div>
+        <div class="status s-avail">Available</div>
+      </div>
+    </div>
+
+    <div class="alloc-panel">
+      <div class="alloc-title">📡 Allocation Dashboard</div>
+      <!-- Animated fake map -->
+      <div class="map-area">
+        <canvas id="mapCanvas"></canvas>
+      </div>
+      <div class="alloc-stat">
+        <div class="astat"><div class="av" id="avCount">18</div><div class="al">Available Drivers</div></div>
+        <div class="astat"><div class="av" id="tripCount">34</div><div class="al">Active Trips</div></div>
+        <div class="astat"><div class="av">4.8</div><div class="al">Avg. Driver Rating</div></div>
+        <div class="astat"><div class="av">2.1</div><div class="al">Avg. ETA (min)</div></div>
+      </div>
+      <button class="assign-btn" onclick="autoAssign()">⚡ Auto-Assign Best Driver</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="features" id="features">
+  <div class="section-label">— Features</div>
+  <div class="section-h">Everything You Need</div>
+  <p class="section-sub">Built for riders and fleet operators — powerful tools packed in a beautiful interface.</p>
+
+  <div class="feat-grid">
+    <div class="feat">
+      <div class="feat-icon fi-yellow">🗺️</div>
+      <h4>Real-Time GPS Tracking</h4>
+      <p>Watch your ride move on a live map. Share your trip with loved ones for extra safety.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon fi-green">🤖</div>
+      <h4>AI Driver Allocation</h4>
+      <p>Machine learning picks the optimal driver based on 12+ parameters including ETA and ratings.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon fi-blue">💳</div>
+      <h4>Multiple Payments</h4>
+      <p>Pay via UPI, credit/debit card, net banking, digital wallets, or plain old cash.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon fi-orange">🔔</div>
+      <h4>Smart Notifications</h4>
+      <p>Get instant updates when your driver is assigned, nearby, or your ride is complete.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon fi-pink">👮</div>
+      <h4>SOS Safety Button</h4>
+      <p>One-tap emergency alert shares your location with contacts and our 24/7 safety team.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon fi-teal">📊</div>
+      <h4>Fleet Analytics</h4>
+      <p>Operators get a live dashboard with driver performance, revenue, and zone heatmaps.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== REVIEWS ===== -->
+<section class="reviews">
+  <div class="section-label">— Testimonials</div>
+  <div class="section-h">What Riders Say</div>
+  <p class="section-sub">Thousands of satisfied customers trust RideSwift every day.</p>
+
+  <div class="review-grid">
+    <div class="review">
+      <div class="stars">★★★★★</div>
+      <blockquote>"Got a driver assigned in under 30 seconds. The app is super smooth and the driver was incredibly professional. Best cab app I've used!"</blockquote>
+      <div class="reviewer">
+        <div class="rev-av av1">AK</div>
+        <div><div class="rev-name">Ananya Kapoor</div><div class="rev-loc">New Delhi</div></div>
+      </div>
+    </div>
+    <div class="review">
+      <div class="stars">★★★★★</div>
+      <blockquote>"The live tracking feature gave me so much peace of mind. I could share my trip with my mom. RideSwift is now my go-to for every trip."</blockquote>
+      <div class="reviewer">
+        <div class="rev-av av2">RS</div>
+        <div><div class="rev-name">Rohan Sharma</div><div class="rev-loc">Mumbai</div></div>
+      </div>
+    </div>
+    <div class="review">
+      <div class="stars">★★★★☆</div>
+      <blockquote>"As a fleet owner, the admin dashboard is a game-changer. I can see all my drivers on one screen and the analytics are very detailed."</blockquote>
+      <div class="reviewer">
+        <div class="rev-av av3">MV</div>
+        <div><div class="rev-name">Meera Verma</div><div class="rev-loc">Bangalore</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PRICING ===== -->
+<section class="pricing" id="pricing">
+  <div class="section-label">— Plans</div>
+  <div class="section-h">Simple Pricing</div>
+  <p class="section-sub">Transparent fares. No hidden charges. Choose the plan that fits your needs.</p>
+
+  <div class="plan-grid">
+    <div class="plan">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price"><sup>₹</sup>0<span>/mo</span></div>
+      <div class="plan-desc">Perfect for occasional riders who need a reliable cab now and then.</div>
+      <ul class="plan-feats">
+        <li>Up to 5 rides/month</li>
+        <li>Standard cab types</li>
+        <li>Live GPS tracking</li>
+        <li>Cash & UPI payments</li>
+      </ul>
+      <button class="plan-btn outline">Get Started</button>
+    </div>
+    <div class="plan featured">
+      <div class="pop-tag">⭐ MOST POPULAR</div>
+      <div class="plan-name">Pro Rider</div>
+      <div class="plan-price"><sup>₹</sup>299<span>/mo</span></div>
+      <div class="plan-desc">For daily commuters who want priority matching and extra savings.</div>
+      <ul class="plan-feats">
+        <li>Unlimited rides</li>
+        <li>Priority driver allocation</li>
+        <li>10% cashback on all rides</li>
+        <li>Premium & electric cabs</li>
+        <li>24/7 priority support</li>
+      </ul>
+      <button class="plan-btn primary">Get Pro</button>
+    </div>
+    <div class="plan">
+      <div class="plan-name">Fleet / Business</div>
+      <div class="plan-price"><sup>₹</sup>999<span>/mo</span></div>
+      <div class="plan-desc">For businesses and fleet operators managing multiple vehicles.</div>
+      <ul class="plan-feats">
+        <li>Unlimited fleet size</li>
+        <li>Admin dashboard</li>
+        <li>Driver performance reports</li>
+        <li>Zone-based heatmaps</li>
+        <li>Dedicated account manager</li>
+      </ul>
+      <button class="plan-btn outline">Contact Sales</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <span class="logo">Ride<span>Swift</span></span>
+      <p>Making every journey safe, comfortable, and affordable. Available 24/7 in 50+ cities across India.</p>
+      <div class="socials">
+        <div class="social-btn">𝕏</div>
+        <div class="social-btn">f</div>
+        <div class="social-btn">in</div>
+        <div class="social-btn">📷</div>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h5>Company</h5>
+      <ul>
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Press</a></li>
+        <li><a href="#">Blog</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5>Riders</h5>
+      <ul>
+        <li><a href="#">How It Works</a></li>
+        <li><a href="#">Safety</a></li>
+        <li><a href="#">Pricing</a></li>
+        <li><a href="#">Cities</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5>Drivers</h5>
+      <ul>
+        <li><a href="#">Become a Driver</a></li>
+        <li><a href="#">Driver App</a></li>
+        <li><a href="#">Earnings</a></li>
+        <li><a href="#">Support</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 RideSwift Technologies Pvt. Ltd. All rights reserved.</span>
+    <span>Privacy · Terms · Cookies</span>
+  </div>
+</footer>
+
+<!-- ===== BOOKING MODAL ===== -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">🚖 Ride Confirmed!</div>
+    <p class="modal-sub">Your driver has been auto-assigned. Tracking live now.</p>
+    <div style="background:#0c101a;border-radius:14px;height:140px;display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem;border:1px solid var(--border);font-size:2.5rem;">🗺️</div>
+    <div class="modal-info">
+      <div class="info-chip"><div class="iv">Rajesh K.</div><div class="il">Your Driver</div></div>
+      <div class="info-chip"><div class="iv">DL 4C AB 1234</div><div class="il">Vehicle No.</div></div>
+      <div class="info-chip"><div class="iv">★ 4.9</div><div class="il">Driver Rating</div></div>
+      <div class="info-chip"><div class="iv">~4 min</div><div class="il">ETA</div></div>
+    </div>
+    <button class="track-btn">📍 Track My Driver Live</button>
+  </div>
+</div>
+
+<script>
+  // ---- cab type select ----
+  function selectCab(el) {
+    document.querySelectorAll('.cab-opt').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // ---- modal ----
+  function openModal() {
+    document.getElementById('overlay').classList.add('open');
+  }
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('overlay')) {
+      document.getElementById('overlay').classList.remove('open');
+    }
+  }
+
+  // ---- auto-assign animation ----
+  function autoAssign() {
+    const btn = document.querySelector('.assign-btn');
+    btn.textContent = '🔍 Scanning drivers...';
+    btn.style.background = 'var(--blue)';
+    setTimeout(() => {
+      btn.textContent = '✅ Assigned: Amit Singh (1.2 km)';
+      btn.style.background = 'var(--green)';
+      setTimeout(() => {
+        btn.textContent = '⚡ Auto-Assign Best Driver';
+        btn.style.background = 'var(--green)';
+      }, 3000);
+    }, 1800);
+  }
+
+  // ---- animated map canvas ----
+  const canvas = document.getElementById('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const dots = [];
+  let animId;
+
+  function resizeCanvas() {
+    canvas.width = canvas.parentElement.offsetWidth;
+    canvas.height = canvas.parentElement.offsetHeight;
+  }
+
+  function initDots() {
+    dots.length = 0;
+    for (let i = 0; i < 14; i++) {
+      dots.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: (Math.random() - 0.5) * 0.6,
+        r: Math.random() * 3 + 2,
+        color: ['#f5c842','#2dcd7a','#3b9eff','#ff6b35'][Math.floor(Math.random()*4)]
+      });
+    }
+  }
+
+  function drawMap() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 30) {
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 30) {
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke();
+    }
+
+    // connections
+    for (let i = 0; i < dots.length; i++) {
+      for (let j = i+1; j < dots.length; j++) {
+        const dx = dots[i].x - dots[j].x, dy = dots[i].y - dots[j].y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        if (dist < 70) {
+          ctx.strokeStyle = `rgba(245,200,66,${0.12*(1-dist/70)})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(dots[i].x,dots[i].y); ctx.lineTo(dots[j].x,dots[j].y); ctx.stroke();
+        }
+      }
+    }
+
+    // dots (car icons)
+    dots.forEach(d => {
+      d.x += d.vx; d.y += d.vy;
+      if (d.x<0||d.x>canvas.width)  d.vx*=-1;
+      if (d.y<0||d.y>canvas.height) d.vy*=-1;
+
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+      ctx.fillStyle = d.color;
+      ctx.fill();
+
+      // glow
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r+3, 0, Math.PI*2);
+      ctx.strokeStyle = d.color.replace(')',', 0.25)').replace('rgb','rgba');
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    animId = requestAnimationFrame(drawMap);
+  }
+
+  resizeCanvas(); initDots(); drawMap();
+  window.addEventListener('resize', () => { resizeCanvas(); initDots(); });
+
+  // ---- live counters ----
+  setInterval(() => {
+    const av = document.getElementById('avCount');
+    const tr = document.getElementById('tripCount');
+    if(av) av.textContent = 15 + Math.floor(Math.random()*8);
+    if(tr) tr.textContent = 30 + Math.floor(Math.random()*10);
+  }, 2500);
+</script>
+</body>
+</html>
